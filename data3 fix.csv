@@ -1,0 +1,26 @@
+﻿STYLE;S2854WEVO004B;;;;;;;;;;;;;;;;;;;;;
+TYPE;PANTS;;;;;;;;;;;;;;;;;;;;;
+STAGE;TRIP SAMPLE;;;;;;;;;;;;;;;;;;;;;
+POM Code;POM Description;Additional Details;FORMULA;Tol (+);Tol (-);Size;Spec;GMT 1;GMT 2;GMT 3;GMT 4;GMT 5;GMT 6;GMT 7;GMT 8;GMT 9;GMT 10;GMT 11;GMT 12;GMT 13;GMT 14;GMT 15
+A1;Waistband width relaxed;MID WAIST (elastic meas.);NORMAL;2;1;36;72;73,3;71,7;72,7;73,9;71,7;73,8;71,2;71,3;72,3;72,1;71,6;72;73,2;73;73
+A2;Waistband width stretched;MID WAIST (pattern meas.);NORMAL;2;1;36;99,2;99,1;98;99,7;100,5;99,7;100,4;98,9;99,8;99,4;98,7;98,7;100,7;99,4;99,8;98,7
+A4;Tie cord length;;NORMAL;5;2,5;36;120;119,7;119,2;118,7;118,6;120,9;119,8;117,3;124;120;121,6;118,1;121,4;118,7;117,3;125,2
+A5;Minimum waistband width stretched;;NORMAL;0;0;36;97;97;97,3;97;97;97;97;97;97,4;97;97;97,4;97;97;97;97
+B;Waistband height;(tol +/-10%);NORMAL;0;0;36;4;3,7;3,8;4;3,8;4,1;4,2;4;4,2;4,1;4;4;3,9;4;4;3,9
+C;Hip width;meas. with closed pleat;NORMAL;2;1;36;135,6;135,4;136,5;135,7;135,4;135,9;136,2;136;136,2;137,8;135,7;134,3;136,1;135,7;136;135,3
+C1;Hip width meas. point center front;MID WAIST (meas. to top of waistband);NORMAL;0;0;36;17,9;17,9;17,9;17,9;18,1;17,9;17,9;17,9;17,9;17,9;18,1;17,9;17,9;17,9;17,9;18
+C2;Hip width meas. point side seam;MID WAIST (meas. to top of waistband);NORMAL;0;0;36;18;17,9;18;18;18;18;18,1;18;18;17,8;18;18;18;18;18;18
+C3;Hip width meas. point center back;MID WAIST (meas. to top of waistband);NORMAL;0;0;36;17,6;17,5;17,8;17,7;17,6;17,6;17,6;17,6;17,6;17,6;17,6;17,6;17,6;17,6;17,6;17,6
+D;Thigh width;meas. with open pleat;NORMAL;1;0,5;36;84,6;85,3;84,6;84,9;84,9;84,5;84,7;84,7;84,4;84,4;85,4;84,8;84,9;84,9;84,6;85,7
+E;Knee width;meas. with open pleat;NORMAL;1;0,5;36;79,4;79,3;79,3;79,7;79,4;79,7;79,5;80;79,5;80,1;79,7;79,3;79,6;78,7;79,2;79,3
+E1;Knee width meas. point;(from crotch along inseam);NORMAL;0;0;36;34,1;34,2;34,1;34,2;33,9;34,1;34,1;34,1;34,1;34,1;34,1;34,1;34,1;34,1;34,1;34,1
+H;Inseam;;NORMAL;1;0,5;36;73,1;73,1;73,7;73,2;73;73,6;73,2;73,8;73,1;73,3;73,3;73,5;73,7;73;73,5;73,2
+I;Side seam;MID WAIST (meas. along seam, incl. w/b);NORMAL;1,5;1;36;104,6;106,2;105,5;104,5;104,5;104,6;104,1;104,7;104,6;105,5;105,1;104,8;104,4;104,9;104,2;104,4
+J;Front rise;MID WAIST (meas. along seam, incl. w/b);NORMAL;0,5;0,5;36;32,8;32,3;33;32,7;33;33,1;32,6;32,9;32,5;32,7;32,4;33;32,5;32,9;33,1;33,1
+K;Back rise;MID WAIST (meas. along seam, incl. w/b);NORMAL;0,5;0,5;36;42;42,1;42,1;42,1;41,8;42,1;42,2;42,3;42,3;42;41,8;42;41,9;42,1;41,7;42
+M;Functional pocket opening with zip;(tolerance +/- 1%);NORMAL;0;0;36;15;14,8;14,9;15;15;15;15,1;14,9;14,9;15;15;15;15;15;15;15,2
+G;Leg opening;OPEN HEM;NORMAL;1;0,5;36;71,4;71,9;71,1;72,1;71,9;71,4;71,9;71,6;71,4;71,1;71,5;71,9;71,4;71,4;71,6;71,2
+Y1;Logo meas.:;top edge of logo to pocket end;NORMAL;0,5;0,5;36;2;2,4;2,2;2,3;1,6;1,9;1,9;2;2,1;2,4;2,2;2;1,7;2,4;2;1,7
+Y2;Logo meas.:;edge of logo to side seam;NORMAL;0,5;0,5;36;4;4,2;4,1;4;3,9;4,3;4,4;3,7;4,4;4,2;4,4;4,4;4,3;3,9;4,1;4
+Y3;Logo meas.:;edge of logo to side seam;NORMAL;0,5;0,5;36;0,8;0,1;1,1;1,1;0,9;0,7;0,9;0,6;0,7;0,6;0,8;1,2;0,8;0,6;0,6;0,8
+Y4;Logo meas.:;top edge to cut seam;NORMAL;0,5;0,5;36;0,8;1,2;1,1;0,9;0,7;1,1;0,5;1,1;0,6;0,8;0,9;0,7;1,2;0,7;0,5;0,8

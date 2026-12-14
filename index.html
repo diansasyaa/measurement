@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Measurement</title>
+    <script>document.documentElement.dataset.theme = localStorage.getItem("cpck-theme") === "dark" ? "dark" : "light";</script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="cpck-data.js"></script>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #172033;
+            --muted: #677089;
+            --line: #e7eaf1;
+            --surface: #ffffff;
+            --background: #f4f6fb;
+            --primary: #4f46e5;
+            --good: #15803d;
+            --bad: #dc2626;
+            --shadow: 0 10px 30px rgb(30 41 59 / 5%);
+            --chart-background: #fbd5b6;
+            --chart-grid: #929292;
+            --chart-text: #18202c;
+        }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --ink: #e5eaf4;
+            --muted: #a4afc2;
+            --line: #30394b;
+            --surface: #1a2232;
+            --background: #101725;
+            --primary: #4f46e5;
+            --good: #86efac;
+            --bad: #fca5a5;
+            --shadow: 0 12px 32px rgb(0 0 0 / 18%);
+            --chart-background: #202a3a;
+            --chart-grid: #596579;
+            --chart-text: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 90% 0, rgb(79 70 229 / 8%), transparent 28rem),
+                var(--background);
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            transition: background-color 180ms ease, color 180ms ease;
+        }
+
+        .shell {
+            width: min(100%, 1440px);
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 28px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .theme-switch {
+            display: flex;
+            gap: 4px;
+            padding: 4px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+        }
+
+        .theme-button {
+            display: grid;
+            place-items: center;
+            min-width: 40px;
+            min-height: 40px;
+            border: 0;
+            border-radius: 8px;
+            padding: 8px;
+            color: var(--muted);
+            background: transparent;
+            font: inherit;
+            cursor: pointer;
+            transition: 160ms ease;
+        }
+
+        .theme-icon { display: block; width: 20px; height: 20px; }
+        .theme-button:hover { color: var(--ink); }
+        .theme-button.active { color: #fff; background: var(--primary); }
+        .theme-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+        h1 {
+            margin: 0 0 5px;
+            font-size: clamp(1.45rem, 3vw, 2.15rem);
+            letter-spacing: -0.04em;
+        }
+
+        .subtitle { color: var(--muted); font-size: 0.92rem; }
+
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(240px, 2fr);
+            gap: 12px;
+            margin: 18px 0;
+        }
+
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: clamp(10px, 1.4vw, 16px);
+        }
+
+        .chart-layout {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: clamp(10px, 1.4vw, 16px);
+            margin-top: 16px;
+            min-width: 0;
+        }
+
+        .pom-filter-card { min-width: 0; }
+
+        .card, .chart-card {
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+        }
+
+        .card { min-width: 0; min-height: 96px; padding: 14px; }
+        .card-label { color: var(--muted); font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+        .card-value {
+            margin-top: 13px;
+            font-size: clamp(1.35rem, 2.4vw, 2rem);
+            font-weight: 750;
+            letter-spacing: -0.03em;
+            overflow-wrap: anywhere;
+        }
+        .filter-select {
+            width: 100%;
+            margin-top: 8px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            padding: 8px 10px;
+            color: var(--ink);
+            background: var(--surface);
+            font: inherit;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+        .filter-select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+        .pom-selected-list {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+            padding: 7px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            background: var(--surface);
+        }
+        .pom-selected-list[hidden] { display: none; }
+        .pom-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            max-width: 100%;
+            padding: 4px 7px;
+            border: 1px solid var(--primary);
+            border-radius: 6px;
+            color: var(--ink);
+            background: var(--surface);
+            font: inherit;
+            font-size: 0.78rem;
+        }
+        .pom-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pom-chip-remove, .pom-clear-selected {
+            padding: 0;
+            border: 0;
+            color: var(--muted);
+            background: transparent;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .pom-chip-remove { line-height: 1; }
+        .pom-chip-remove:hover, .pom-clear-selected:hover { color: var(--ink); }
+        .pom-clear-selected { margin-left: auto; padding: 0 3px; font-size: 1rem; }
+        .metadata-grid .card { min-height: 72px; padding: 10px 12px; }
+        .metadata-grid .card-value {
+            margin-top: 6px;
+            font-size: clamp(0.9rem, 1vw, 1.05rem);
+            letter-spacing: 0;
+        }
+        .metadata-grid .filter-select {
+            margin-top: 5px;
+            padding: 6px 8px;
+            font-size: 0.9rem;
+        }
+        .chart-card {
+            position: relative;
+            min-height: 240px;
+            padding: 18px;
+            min-width: 0;
+        }
+        .risk-canvas-wrap { height: 160px; }
+        .chart-card h2 { margin: 0 0 4px; font-size: 1rem; }
+        .chart-card p { margin: 0 0 12px; color: var(--muted); font-size: 0.82rem; }
+        .curve-area { margin-top: 16px; }
+        .curve-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: clamp(10px, 1.4vw, 16px);
+        }
+        .curve-card {
+            min-width: 0;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 16px;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+        }
+        .curve-card.direction-minus { border-left: 4px solid #dc2626; }
+        .curve-card.direction-plus { border-left: 4px solid #2563eb; }
+        .curve-card-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .curve-card-header h2 {
+            min-width: 0;
+            margin: 0;
+            font-size: 1rem;
+            overflow-wrap: anywhere;
+        }
+        .curve-close {
+            flex: 0 0 auto;
+            display: grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            color: var(--muted);
+            background: var(--surface);
+            font: inherit;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        .curve-close:hover { color: var(--ink); border-color: var(--primary); }
+        .curve-chart-wrap { height: 330px; }
+        .curve-specs { margin-bottom: 12px; }
+        .curve-spec-heading {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--muted);
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .curve-spec-values {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .curve-spec-item {
+            min-width: 0;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            padding: 8px;
+            background: var(--background);
+        }
+        .curve-spec-item-target {
+            border: 2px solid var(--primary);
+            padding: 7px;
+            background: rgb(79 70 229 / 9%);
+            box-shadow: 0 0 0 2px rgb(79 70 229 / 12%);
+        }
+        .curve-spec-label {
+            display: block;
+            color: var(--muted);
+            font-size: 0.65rem;
+            font-weight: 700;
+        }
+        .curve-spec-item-target .curve-spec-label { color: #4338ca; }
+        :root[data-theme="dark"] .curve-spec-item-target .curve-spec-label { color: #c4b5fd; }
+        .curve-spec-value {
+            display: block;
+            margin-top: 4px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+        .curve-spec-item-target .curve-spec-value { font-size: 1rem; }
+        .curve-kpis {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .curve-kpi {
+            min-width: 0;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            padding: 8px;
+            background: var(--background);
+        }
+        .curve-kpi-label {
+            color: var(--muted);
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .curve-kpi-value {
+            display: block;
+            margin-top: 5px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+        .measurement-toggle {
+            margin-top: 12px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            padding: 8px 11px;
+            color: var(--ink);
+            background: var(--surface);
+            font: inherit;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .measurement-toggle:hover { border-color: var(--primary); }
+        .measurement-table-wrap {
+            max-width: 100%;
+            margin-top: 10px;
+            overflow-x: auto;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            scrollbar-width: thin;
+        }
+        .measurement-table-wrap[hidden] { display: none; }
+        .measurement-table {
+            width: max-content;
+            min-width: 100%;
+            border-collapse: collapse;
+            font-size: 0.76rem;
+        }
+        .measurement-table th, .measurement-table td {
+            border-bottom: 1px solid var(--line);
+            padding: 8px 10px;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .measurement-table thead th { background: var(--background); }
+        .measurement-table tbody th {
+            position: sticky;
+            left: 0;
+            background: var(--surface);
+            text-align: left;
+        }
+        .measurement-table .within-spec { color: var(--good); }
+        .measurement-table .out-of-spec { color: var(--bad); }
+        .curve-empty {
+            grid-column: 1 / -1;
+            padding: 30px 16px;
+            border: 1px dashed var(--line);
+            border-radius: 12px;
+            color: var(--muted);
+            text-align: center;
+        }
+        .curve-limit-message {
+            margin: 0 0 12px;
+            border: 1px solid rgb(220 38 38 / 35%);
+            border-radius: 9px;
+            padding: 10px 12px;
+            color: var(--bad);
+            background: rgb(220 38 38 / 7%);
+            font-size: 0.88rem;
+            font-weight: 700;
+        }
+        .curve-note {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 0.82rem;
+        }
+        .chart-empty {
+            display: grid;
+            place-items: center;
+            height: 160px;
+            color: var(--muted);
+        }
+        .chart-empty[hidden] { display: none; }
+
+        .empty {
+            display: grid;
+            place-items: center;
+            min-height: 320px;
+            color: var(--muted);
+        }
+
+        @media (max-width: 1100px) {
+            .curve-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 760px) {
+            .shell { padding: 16px 12px; }
+            .header { align-items: start; }
+            .metadata-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+            .pom-filter-card { grid-column: span 2; }
+            .chart-layout { grid-template-columns: 1fr; }
+            .curve-grid { grid-template-columns: 1fr; }
+            .curve-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            .measurement-table th, .measurement-table td { padding: 7px 8px; }
+            .chart-card { min-height: 230px; }
+            .risk-canvas-wrap { height: 140px; }
+            .chart-empty { height: 140px; }
+            .curve-chart-wrap { height: 280px; }
+        }
+
+        @media (max-width: 480px) {
+            .header { flex-direction: column; }
+            .theme-switch { align-self: flex-start; }
+            .theme-button { flex: 0 0 40px; }
+            .chart-card { padding: 14px; }
+            .metadata-grid .card { min-height: 68px; padding: 9px 10px; }
+            .metadata-grid .card-value { margin-top: 5px; font-size: 0.95rem; }
+            .curve-card { padding: 12px; }
+            .curve-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 360px) {
+            .metadata-grid { grid-template-columns: 1fr; }
+            .pom-filter-card { grid-column: auto; }
+        }
+    </style>
+</head>
+<body>
+    <main class="shell">
+        <header class="header">
+            <div>
+                <h1>Measurement Dashboard</h1>
+                <div class="subtitle">PT PAN BROTHERS Tbk & GROUP</div>
+            </div>
+            <div class="theme-switch" role="group" aria-label="Pilih tema dashboard">
+                <button class="theme-button" id="lightThemeButton" type="button" aria-label="Ganti ke tema terang" title="Tema terang" aria-pressed="false">
+                    <svg class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+                    </svg>
+                </button>
+                <button class="theme-button" id="darkThemeButton" type="button" aria-label="Ganti ke tema gelap" title="Tema gelap" aria-pressed="false">
+                    <svg class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <section class="metadata-grid" id="metadataCards" aria-label="Filter data pengukuran"></section>
+
+        <section class="chart-layout" aria-label="POM dengan GMT di luar toleransi">
+            <article class="chart-card">
+                <h2>Lower Tolerance</h2>
+                <p>Top 5 POMs by Garment Count Below LSL.</p>
+                <div class="canvas-wrap risk-canvas-wrap" id="riskMinusCanvasWrap">
+                    <canvas id="riskMinusChart" aria-label="Grafik POM dengan GMT terbanyak di bawah LSL"></canvas>
+                </div>
+                <div class="chart-empty" id="riskMinusChartEmpty" hidden>Tidak ada GMT di bawah LSL untuk data yang difilter.</div>
+            </article>
+            <article class="chart-card">
+                <h2>Upper Tolerance</h2>
+                <p>Top 5 POMs by Garment Count Above USL.</p>
+                <div class="canvas-wrap risk-canvas-wrap" id="riskPlusCanvasWrap">
+                    <canvas id="riskPlusChart" aria-label="Grafik POM dengan GMT terbanyak di atas USL"></canvas>
+                </div>
+                <div class="chart-empty" id="riskPlusChartEmpty" hidden>Tidak ada GMT di atas USL untuk data yang difilter.</div>
+            </article>
+        </section>
+
+        <section class="curve-area" aria-label="Kurva distribusi POM">
+            <p class="curve-limit-message" id="curveLimitMessage" role="status" aria-live="polite" hidden></p>
+            <div class="curve-grid" id="curveCards"></div>
+        </section>
+    </main>
+
+    <script>
+        const decimal = value => {
+            if (value === null || value === undefined || value === "" || value === "N/A") return null;
+            let text = String(value).trim();
+            if (text.includes(",")) text = text.replace(/\./g, "").replace(",", ".");
+            const parsed = Number(text);
+            return Number.isFinite(parsed) ? parsed : null;
+        };
+
+        const numberFormat = new Intl.NumberFormat("id-ID", {
+            maximumFractionDigits: 3,
+            minimumFractionDigits: 0,
+            useGrouping: false
+        });
+        const format = value => {
+            const parsed = decimal(value);
+            return parsed === null
+                ? value === null || value === undefined || value === "" ? "–" : String(value)
+                : numberFormat.format(parsed);
+        };
+
+        const rows = window.CPCK_DATA || [];
+        const metadata = Array.isArray(window.CPCK_META) ? window.CPCK_META : [];
+        const availableSizes = [...new Set(rows.map(row => String(row.size).trim()))]
+            .sort((left, right) => left.localeCompare(right, "id", { numeric: true }));
+        const initialSize = availableSizes.find(size =>
+            metadata.every(item =>
+                rows.some(row => row.style === item.style && String(row.size) === size)
+            )
+        ) || availableSizes[0] || "";
+        const selectedFilters = { style: "", stage: "", size: initialSize };
+        const rowIndexes = new Map(rows.map((row, index) => [row, index]));
+        const curveCharts = new Map();
+        const curveCardStates = new Map();
+        let curveRows = [];
+        const riskCharts = { minus: null, plus: null };
+
+        const visibleRows = () => rows.filter(row =>
+            Object.entries(selectedFilters).every(([key, value]) =>
+                !value || String(row[key] ?? "") === value
+            )
+        );
+
+        function setTheme(theme, redraw = true) {
+            document.documentElement.dataset.theme = theme;
+            localStorage.setItem("cpck-theme", theme);
+            document.getElementById("lightThemeButton").classList.toggle("active", theme === "light");
+            document.getElementById("darkThemeButton").classList.toggle("active", theme === "dark");
+            document.getElementById("lightThemeButton").setAttribute("aria-pressed", theme === "light" ? "true" : "false");
+            document.getElementById("darkThemeButton").setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+            if (redraw) {
+                renderCurveCards();
+                renderRiskChart();
+            }
+        }
+
+        function renderPomOptions() {
+            const select = document.getElementById("pomFilter");
+            const matchingRows = visibleRows();
+            select.innerHTML = "";
+
+            const placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.textContent = "Pilih POM";
+            select.appendChild(placeholder);
+
+            if (!matchingRows.length) {
+                const option = document.createElement("option");
+                option.value = "";
+                option.textContent = "Tidak ada POM";
+                option.disabled = true;
+                select.appendChild(option);
+                return;
+            }
+
+            matchingRows.forEach(row => {
+                const option = document.createElement("option");
+                option.value = String(rowIndexes.get(row));
+                option.textContent = [row.code, row.description, row.details]
+                    .filter(Boolean)
+                    .join(" · ");
+                select.appendChild(option);
+            });
+            select.value = "";
+        }
+
+        function renderMetadata() {
+            const filters = [
+                { key: "style", label: "Style", values: metadata.map(item => item.style) },
+                { key: "type", label: "Type" },
+                { key: "stage", label: "Stage", values: [] },
+                { key: "size", label: "Size", values: availableSizes },
+                { key: "pom", label: "POM", values: [] }
+            ];
+            const container = document.getElementById("metadataCards");
+            container.innerHTML = "";
+
+            filters.forEach(({ key, label, values }) => {
+                const card = document.createElement("article");
+                card.className = key === "pom" ? "card pom-filter-card" : "card";
+                const title = document.createElement("label");
+                title.className = "card-label";
+                title.textContent = label;
+                card.appendChild(title);
+
+                if (key === "type") {
+                    const value = document.createElement("div");
+                    value.className = "card-value";
+                    value.id = `${key}Value`;
+                    card.appendChild(value);
+                    container.appendChild(card);
+                    return;
+                }
+
+                const select = document.createElement("select");
+                select.className = "filter-select";
+                select.id = `${key}Filter`;
+                title.htmlFor = select.id;
+                if (key === "pom") {
+                    select.addEventListener("change", () => {
+                        const row = select.value === "" ? null : rows[Number(select.value)] || null;
+                        select.value = "";
+                        if (row) addCurve(row);
+                    });
+                    card.appendChild(select);
+                    const selectedList = document.createElement("div");
+                    selectedList.className = "pom-selected-list";
+                    selectedList.id = "pomSelectedList";
+                    selectedList.setAttribute("role", "group");
+                    selectedList.setAttribute("aria-label", "POM terpilih");
+                    selectedList.hidden = true;
+                    card.appendChild(selectedList);
+                    container.appendChild(card);
+                    return;
+                }
+                if (key !== "size") {
+                    const allOption = document.createElement("option");
+                    allOption.value = "";
+                    allOption.textContent = "all";
+                    select.appendChild(allOption);
+                }
+
+                [...new Set(values.map(value => String(value).trim()).filter(Boolean))]
+                    .sort((left, right) => left.localeCompare(right, "id", { numeric: true }))
+                    .forEach(value => {
+                        const option = document.createElement("option");
+                        option.value = value;
+                        option.textContent = value;
+                        select.appendChild(option);
+                    });
+
+                select.value = selectedFilters[key];
+                select.addEventListener("change", () => {
+                    selectedFilters[key] = select.value;
+                    if (key === "style") renderSelectedMetadata();
+                    if (key === "style") refreshStageOptions();
+                    if (key === "style" || key === "stage") refreshSizeOptions();
+                    renderPomOptions();
+                    resetCurvesForFilters();
+                });
+                card.appendChild(select);
+                container.appendChild(card);
+            });
+            renderSelectedMetadata();
+            refreshStageOptions();
+            refreshSizeOptions();
+            renderPomOptions();
+        }
+
+        function refreshStageOptions() {
+            const select = document.getElementById("stageFilter");
+            const stages = [...new Set(
+                metadata
+                    .filter(item => !selectedFilters.style || item.style === selectedFilters.style)
+                    .map(item => item.stage)
+                    .filter(Boolean)
+            )].sort((left, right) => left.localeCompare(right, "id", { numeric: true }));
+
+            select.innerHTML = "";
+            const allOption = document.createElement("option");
+            allOption.value = "";
+            allOption.textContent = "all";
+            select.appendChild(allOption);
+            stages.forEach(stage => {
+                const option = document.createElement("option");
+                option.value = stage;
+                option.textContent = stage;
+                select.appendChild(option);
+            });
+            if (!stages.includes(selectedFilters.stage)) selectedFilters.stage = "";
+            select.value = selectedFilters.stage;
+        }
+
+        function refreshSizeOptions() {
+            const select = document.getElementById("sizeFilter");
+            const sizes = [...new Set(
+                rows
+                    .filter(row =>
+                        (!selectedFilters.style || row.style === selectedFilters.style)
+                        && (!selectedFilters.stage || row.stage === selectedFilters.stage)
+                    )
+                    .map(row => String(row.size).trim())
+            )].sort((left, right) => left.localeCompare(right, "id", { numeric: true }));
+
+            select.innerHTML = "";
+            sizes.forEach(size => {
+                const option = document.createElement("option");
+                option.value = size;
+                option.textContent = size;
+                select.appendChild(option);
+            });
+            selectedFilters.size = sizes.includes(selectedFilters.size)
+                ? selectedFilters.size
+                : sizes.includes(initialSize) ? initialSize : sizes[0] || "";
+            select.value = selectedFilters.size;
+        }
+
+        function renderSelectedMetadata() {
+            const selectedMetadata = metadata.filter(
+                item => !selectedFilters.style || item.style === selectedFilters.style
+            );
+            const types = [...new Set(selectedMetadata.map(item => item.type).filter(Boolean))];
+            document.getElementById("typeValue").textContent = types.join(", ") || "–";
+        }
+
+        function renderRiskChart() {
+            const darkMode = document.documentElement.dataset.theme === "dark";
+            const chartText = darkMode ? "#e2e8f0" : "#18202c";
+            const chartGrid = darkMode ? "#596579" : "#d6dbe5";
+            const rankedByDirection = { minus: [], plus: [] };
+
+            visibleRows().forEach(row => {
+                const lsl = decimal(row.lsl);
+                const usl = decimal(row.usl);
+                if (lsl === null || usl === null) return;
+
+                const counts = (Array.isArray(row.results) ? row.results : [])
+                    .map(decimal)
+                    .filter(value => value !== null)
+                    .reduce((total, value) => {
+                        if (value < lsl) total.minus++;
+                        if (value > usl) total.plus++;
+                        return total;
+                    }, { minus: 0, plus: 0 });
+
+                if (counts.minus > counts.plus) {
+                    rankedByDirection.minus.push({ row, count: counts.minus });
+                } else if (counts.plus > counts.minus) {
+                    rankedByDirection.plus.push({ row, count: counts.plus });
+                } else if (counts.minus > 0) {
+                    rankedByDirection.minus.push({ row, count: counts.minus });
+                    rankedByDirection.plus.push({ row, count: counts.plus });
+                }
+            });
+            const sharedXMax = Math.max(
+                10,
+                ...Object.values(rankedByDirection).flat().map(item => item.count)
+            );
+
+            ["minus", "plus"].forEach(direction => {
+                const isMinus = direction === "minus";
+                const canvasWrap = document.getElementById(
+                    isMinus ? "riskMinusCanvasWrap" : "riskPlusCanvasWrap"
+                );
+                const chartEmpty = document.getElementById(
+                    isMinus ? "riskMinusChartEmpty" : "riskPlusChartEmpty"
+                );
+                const rankedRows = rankedByDirection[direction]
+                    .sort((left, right) => right.count - left.count)
+                    .slice(0, 5)
+                    .map(item => ({
+                        ...item,
+                        selected: curveRows.includes(item.row)
+                    }));
+
+                if (riskCharts[direction]) riskCharts[direction].destroy();
+                riskCharts[direction] = null;
+
+                if (!rankedRows.length) {
+                    canvasWrap.hidden = true;
+                    chartEmpty.hidden = false;
+                    return;
+                }
+
+                canvasWrap.hidden = false;
+                chartEmpty.hidden = true;
+                const labels = rankedRows.map(({ row }) => {
+                    const description = row.description.length > 34
+                        ? `${row.description.slice(0, 31)}…`
+                        : row.description;
+                    return `${row.code} · ${description}`;
+                });
+                const limitLabel = isMinus ? "di bawah LSL" : "di atas USL";
+
+                riskCharts[direction] = new Chart(
+                    document.getElementById(isMinus ? "riskMinusChart" : "riskPlusChart"),
+                    {
+                        type: "bar",
+                        data: {
+                            labels,
+                            datasets: [{
+                                label: "GMT di luar toleransi",
+                                data: rankedRows.map(item => item.count),
+                                backgroundColor: isMinus ? "#dc2626" : "#2563eb",
+                                borderColor: rankedRows.map(({ selected }) =>
+                                    selected ? (darkMode ? "#22d3ee" : "#0369a1") : "transparent"
+                                ),
+                                borderWidth: rankedRows.map(({ selected }) => selected ? 2 : 0),
+                                borderRadius: 6,
+                                borderSkipped: false,
+                                barThickness: 12
+                            }]
+                        },
+                        options: {
+                            indexAxis: "y",
+                            onClick: (_event, elements) => {
+                                if (!elements.length) return;
+                                toggleCurveRow(rankedRows[elements[0].index].row, direction);
+                            },
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: { duration: 450 },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    callbacks: {
+                                        title: items => {
+                                            const row = rankedRows[items[0].dataIndex].row;
+                                            return `${row.code} · ${row.description}`;
+                                        },
+                                        label: context =>
+                                            ` ${context.parsed.x} GMT ${limitLabel}`
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    beginAtZero: true,
+                                    max: sharedXMax,
+                                    grid: { color: chartGrid },
+                                    ticks: {
+                                        color: chartText,
+                                        precision: 0,
+                                        stepSize: 1,
+                                        callback: value => Math.round(value)
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: "Out-of-Tolerance Garment Count",
+                                        color: chartText
+                                    }
+                                },
+                                y: {
+                                    grid: { display: false },
+                                    ticks: { color: chartText, font: { size: 10 } }
+                                }
+                            }
+                        }
+                    }
+                );
+            });
+        }
+
+        function createMeasurementTable(row) {
+            const table = document.createElement("table");
+            table.className = "measurement-table";
+            const lsl = decimal(row.lsl);
+            const usl = decimal(row.usl);
+
+            const header = document.createElement("thead");
+            const headerRow = document.createElement("tr");
+            const labelHeader = document.createElement("th");
+            labelHeader.scope = "col";
+            labelHeader.textContent = "";
+            headerRow.appendChild(labelHeader);
+            row.results.forEach((_, index) => {
+                const cell = document.createElement("th");
+                cell.scope = "col";
+                cell.textContent = `GMT ${index + 1}`;
+                headerRow.appendChild(cell);
+            });
+            header.appendChild(headerRow);
+            table.appendChild(header);
+
+            const body = document.createElement("tbody");
+            const valuesRow = document.createElement("tr");
+            const valuesLabel = document.createElement("th");
+            valuesLabel.scope = "row";
+            valuesLabel.textContent = "Nilai";
+            valuesRow.appendChild(valuesLabel);
+            row.results.forEach(rawValue => {
+                const cell = document.createElement("td");
+                const value = decimal(rawValue);
+                cell.textContent = value === null ? "–" : format(value);
+                valuesRow.appendChild(cell);
+            });
+            body.appendChild(valuesRow);
+
+            const statusRow = document.createElement("tr");
+            const statusLabel = document.createElement("th");
+            statusLabel.scope = "row";
+            statusLabel.textContent = "Status";
+            statusRow.appendChild(statusLabel);
+            row.results.forEach(rawValue => {
+                const value = decimal(rawValue);
+                const cell = document.createElement("td");
+                if (value !== null && lsl !== null && usl !== null) {
+                    const withinSpec = value >= lsl && value <= usl;
+                    cell.className = withinSpec ? "within-spec" : "out-of-spec";
+                    cell.textContent = withinSpec ? "Sesuai" : "Di luar toleransi";
+                } else {
+                    cell.textContent = "–";
+                }
+                statusRow.appendChild(cell);
+            });
+            body.appendChild(statusRow);
+            table.appendChild(body);
+            return table;
+        }
+
+        function renderCurveCards() {
+            curveCharts.forEach(chart => chart.destroy());
+            curveCharts.clear();
+            const container = document.getElementById("curveCards");
+            container.innerHTML = "";
+            document.querySelector(".curve-area").hidden = !curveRows.length;
+            renderPomSelections();
+
+            if (!curveRows.length) {
+                return;
+            }
+
+            curveRows.forEach(row => renderCurveCard(row));
+        }
+
+        function renderPomSelections() {
+            const container = document.getElementById("pomSelectedList");
+            if (!container) return;
+            container.innerHTML = "";
+            container.hidden = !curveRows.length;
+            if (!curveRows.length) return;
+
+            curveRows.forEach(row => {
+                const chip = document.createElement("span");
+                chip.className = "pom-chip";
+                const label = document.createElement("span");
+                label.className = "pom-chip-label";
+                label.textContent = [row.code, row.description].filter(Boolean).join(" · ") || "POM";
+                label.title = [row.code, row.description, row.details].filter(Boolean).join(" · ");
+                const removeButton = document.createElement("button");
+                removeButton.className = "pom-chip-remove";
+                removeButton.type = "button";
+                removeButton.textContent = "×";
+                removeButton.setAttribute("aria-label", `Hapus POM ${label.title}`);
+                removeButton.addEventListener("click", () => removeCurve(row));
+                chip.append(label, removeButton);
+                container.appendChild(chip);
+            });
+
+            const clearButton = document.createElement("button");
+            clearButton.className = "pom-clear-selected";
+            clearButton.type = "button";
+            clearButton.textContent = "×";
+            clearButton.setAttribute("aria-label", "Hapus semua POM terpilih");
+            clearButton.addEventListener("click", clearCurves);
+            container.appendChild(clearButton);
+        }
+
+        function showCurveLimitMessage() {
+            const message = document.getElementById("curveLimitMessage");
+            message.textContent = "Maksimal 6 kurva, tutup salah satu dulu";
+            message.hidden = false;
+        }
+
+        function clearCurveLimitMessage() {
+            const message = document.getElementById("curveLimitMessage");
+            message.textContent = "";
+            message.hidden = true;
+        }
+
+        function addCurve(row, highlightDirection = null) {
+            clearCurveLimitMessage();
+            if (curveRows.includes(row)) return;
+            if (curveRows.length >= 6) {
+                showCurveLimitMessage();
+                return;
+            }
+            curveRows.push(row);
+            curveCardStates.set(row, { measurementOpen: false, highlightDirection });
+            renderCurveCards();
+            renderRiskChart();
+        }
+
+        function removeCurve(row) {
+            curveRows = curveRows.filter(item => item !== row);
+            curveCardStates.delete(row);
+            clearCurveLimitMessage();
+            renderCurveCards();
+            renderRiskChart();
+        }
+
+        function clearCurves() {
+            curveRows = [];
+            curveCardStates.clear();
+            clearCurveLimitMessage();
+            renderCurveCards();
+            renderRiskChart();
+        }
+
+        function toggleCurveRow(row, highlightDirection) {
+            if (curveRows.includes(row)) {
+                const state = curveCardStates.get(row);
+                if (state && state.highlightDirection !== highlightDirection) {
+                    state.highlightDirection = highlightDirection;
+                    renderCurveCards();
+                    renderRiskChart();
+                } else {
+                    removeCurve(row);
+                }
+            } else {
+                addCurve(row, highlightDirection);
+            }
+        }
+
+        function resetCurvesForFilters() {
+            curveRows = [];
+            curveCardStates.clear();
+            clearCurveLimitMessage();
+            renderCurveCards();
+            renderRiskChart();
+        }
+
+        function renderCurveCard(row) {
+            const state = curveCardStates.get(row) || { measurementOpen: false };
+            curveCardStates.set(row, state);
+            const curveCard = document.createElement("article");
+            curveCard.className = `curve-card${state.highlightDirection
+                ? ` direction-${state.highlightDirection}`
+                : ""}`;
+            const heading = document.createElement("div");
+            heading.className = "curve-card-header";
+            const title = document.createElement("h2");
+            title.textContent = `${row.code} · ${row.description}`;
+            const closeButton = document.createElement("button");
+            closeButton.className = "curve-close";
+            closeButton.type = "button";
+            closeButton.textContent = "×";
+            closeButton.setAttribute("aria-label", "Tutup kartu kurva");
+            closeButton.addEventListener("click", () => {
+                removeCurve(row);
+            });
+            heading.appendChild(title);
+            heading.appendChild(closeButton);
+            curveCard.appendChild(heading);
+
+            const specs = document.createElement("div");
+            specs.className = "curve-specs";
+            specs.setAttribute("aria-label", "Spesifikasi POM");
+            const specsHeading = document.createElement("span");
+            specsHeading.className = "curve-spec-heading";
+            specsHeading.textContent = "Spesification";
+            specs.appendChild(specsHeading);
+            const specValues = document.createElement("div");
+            specValues.className = "curve-spec-values";
+            [
+                ["LSL", row.lsl],
+                ["Target", row.target],
+                ["USL", row.usl]
+            ].forEach(([label, value]) => {
+                const spec = document.createElement("div");
+                spec.className = label === "Target"
+                    ? "curve-spec-item curve-spec-item-target"
+                    : "curve-spec-item";
+                const specLabel = document.createElement("span");
+                specLabel.className = "curve-spec-label";
+                specLabel.textContent = label;
+                const specValue = document.createElement("strong");
+                specValue.className = "curve-spec-value";
+                specValue.textContent = format(value);
+                spec.appendChild(specLabel);
+                spec.appendChild(specValue);
+                specValues.appendChild(spec);
+            });
+            specs.appendChild(specValues);
+            curveCard.appendChild(specs);
+
+            const chartWrap = document.createElement("div");
+            chartWrap.className = "curve-chart-wrap";
+            const canvas = document.createElement("canvas");
+            canvas.id = `distributionChart-${rowIndexes.get(row)}`;
+            chartWrap.appendChild(canvas);
+            curveCard.appendChild(chartWrap);
+
+            const kpiGrid = document.createElement("div");
+            kpiGrid.className = "curve-kpis";
+            [
+                ["Cp", row.cp],
+                ["Cpk", row.cpk],
+                ["Mean", row.mean],
+                ["Std Dev", row.std],
+                ["Max", row.max],
+                ["Min", row.min]
+            ].forEach(([label, value]) => {
+                const kpi = document.createElement("div");
+                kpi.className = "curve-kpi";
+                const kpiLabel = document.createElement("span");
+                kpiLabel.className = "curve-kpi-label";
+                kpiLabel.textContent = label;
+                const kpiValue = document.createElement("strong");
+                kpiValue.className = "curve-kpi-value";
+                kpiValue.textContent = format(value);
+                kpi.appendChild(kpiLabel);
+                kpi.appendChild(kpiValue);
+                kpiGrid.appendChild(kpi);
+            });
+            curveCard.appendChild(kpiGrid);
+
+            const measurementToggle = document.createElement("button");
+            measurementToggle.className = "measurement-toggle";
+            measurementToggle.type = "button";
+            measurementToggle.textContent = state.measurementOpen
+                ? "Close measurement result"
+                : "View measurement result";
+            measurementToggle.setAttribute("aria-expanded", String(state.measurementOpen));
+            const measurementWrap = document.createElement("div");
+            measurementWrap.className = "measurement-table-wrap";
+            measurementWrap.hidden = !state.measurementOpen;
+            measurementWrap.appendChild(createMeasurementTable(row));
+            measurementToggle.addEventListener("click", () => {
+                state.measurementOpen = !state.measurementOpen;
+                measurementWrap.hidden = !state.measurementOpen;
+                measurementToggle.textContent = state.measurementOpen
+                    ? "Close measurement result"
+                    : "View measurement result";
+                measurementToggle.setAttribute("aria-expanded", String(state.measurementOpen));
+            });
+            curveCard.appendChild(measurementToggle);
+            curveCard.appendChild(measurementWrap);
+
+            const curveNote = document.createElement("p");
+            curveNote.className = "curve-note";
+            curveNote.hidden = true;
+            curveCard.appendChild(curveNote);
+            document.getElementById("curveCards").appendChild(curveCard);
+
+            const lsl = decimal(row.lsl);
+            const usl = decimal(row.usl);
+            const mean = decimal(row.mean);
+            const target = decimal(row.target);
+            const min = decimal(row.min);
+            const max = decimal(row.max);
+            const sd = decimal(row.std);
+            const darkMode = document.documentElement.dataset.theme === "dark";
+            const chartTheme = darkMode
+                ? { background: "#202a3a", grid: "#596579", text: "#e2e8f0", curve: "#60a5fa", usl: "#f87171", lsl: "#a3e635", target: "#c084fc", mean: "#67e8f9", max: "#fb923c", min: "#93c5fd" }
+                : { background: "#fbd5b6", grid: "#929292", text: "#18202c", curve: "#3d7fbd", usl: "#b54848", lsl: "#86a948", target: "#8457a6", mean: "#36a7c7", max: "#db8436", min: "#83acd9" };
+            const markers = [
+                { label: "USL", value: usl, color: chartTheme.usl, dash: [] },
+                { label: "LSL", value: lsl, color: chartTheme.lsl, dash: [] },
+                { label: "Target Spec", value: target, color: chartTheme.target, dash: [] },
+                { label: "Average Mean", value: mean, color: chartTheme.mean, dash: [8, 6] },
+                { label: "MAX", value: max, color: chartTheme.max, dash: [10, 5, 2, 5] },
+                { label: "MIN", value: min, color: chartTheme.min, dash: [1, 6] }
+            ].filter(marker => marker.value !== null);
+            const validMarkers = markers.map(marker => marker.value);
+            const curveAvailable = mean !== null && sd !== null && sd > 0;
+            const curvePeak = curveAvailable ? 1 / (sd * Math.sqrt(2 * Math.PI)) : 0;
+            const xValues = [...validMarkers];
+
+            if (curveAvailable) xValues.push(mean - 4 * sd, mean + 4 * sd);
+            if (xValues.length === 0) xValues.push(0, 1);
+
+            let xMin = Math.min(...xValues);
+            let xMax = Math.max(...xValues);
+            const xPadding = (xMax - xMin || Math.abs(xMin) * 0.1 || 1) * 0.06;
+            xMin -= xPadding;
+            xMax += xPadding;
+            const yMax = curveAvailable ? curvePeak * 1.2 : 1.2;
+            const markerHeight = yMax * (1 / 1.2);
+            const chartFont = { family: 'Inter, "Segoe UI", Arial', size: 11 };
+            const datasets = [];
+
+            if (curveAvailable) {
+                const points = Array.from({ length: 121 }, (_, index) => {
+                    const x = mean - 4 * sd + (8 * sd * index) / 120;
+                    const z = (x - mean) / sd;
+                    return { x, y: curvePeak * Math.exp(-0.5 * z * z) };
+                });
+                datasets.push({
+                    label: row.description || "Distribusi normal",
+                    data: points,
+                    borderColor: chartTheme.curve,
+                    borderWidth: 3,
+                    pointRadius: 0,
+                    tension: 0.18,
+                    fill: false
+                });
+            }
+
+            markers.forEach(marker => datasets.push({
+                label: marker.label,
+                markerValue: marker.value,
+                data: [{ x: marker.value, y: 0 }, { x: marker.value, y: markerHeight }],
+                borderColor: marker.color,
+                borderWidth: marker.label === "USL" || marker.label === "LSL" || marker.label === "Target Spec" ? 2 : 2.5,
+                borderDash: marker.dash,
+                pointRadius: 0,
+                tension: 0,
+                fill: false
+            }));
+
+            curveNote.hidden = curveAvailable;
+            curveNote.textContent = curveAvailable
+                ? ""
+                : "Kurva normal tidak tersedia karena Mean atau Standard Deviation tidak valid.";
+
+            const chart = new Chart(canvas, {
+                type: "line",
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 550 },
+                    interaction: { mode: "nearest", intersect: false },
+                    plugins: {
+                        legend: {
+                            position: "bottom",
+                            labels: {
+                                color: chartTheme.text,
+                                font: chartFont,
+                                usePointStyle: false,
+                                boxWidth: 38,
+                                boxHeight: 2,
+                                padding: 14
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: darkMode ? "#111827" : "#ffffff",
+                            titleColor: chartTheme.text,
+                            bodyColor: chartTheme.text,
+                            borderColor: darkMode ? "#3f4b60" : "#d9deea",
+                            borderWidth: 1,
+                            callbacks: {
+                                label: context => context.dataset.markerValue !== undefined
+                                    ? ` ${context.dataset.label}: ${format(context.dataset.markerValue)}`
+                                    : ` ${context.dataset.label}: ${format(context.parsed.y)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: "linear",
+                            min: xMin,
+                            max: xMax,
+                            grid: { color: chartTheme.grid, lineWidth: 1 },
+                            ticks: {
+                                color: chartTheme.text,
+                                font: chartFont,
+                                callback: value => format(value)
+                            }
+                        },
+                        y: {
+                            min: 0,
+                            max: yMax,
+                            grid: { color: chartTheme.grid, lineWidth: 1 },
+                            ticks: {
+                                color: chartTheme.text,
+                                font: chartFont,
+                                callback: value => format(value)
+                            }
+                        }
+                    }
+                },
+                plugins: [{
+                    id: "chartAreaBackground",
+                    beforeDraw(chart) {
+                        const { ctx, chartArea } = chart;
+                        if (!chartArea) return;
+                        ctx.save();
+                        ctx.fillStyle = chartTheme.background;
+                        ctx.fillRect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+                        ctx.restore();
+                    }
+                }]
+            });
+            curveCharts.set(row, chart);
+        }
+
+        document.getElementById("lightThemeButton").addEventListener("click", () => setTheme("light"));
+        document.getElementById("darkThemeButton").addEventListener("click", () => setTheme("dark"));
+        setTheme(document.documentElement.dataset.theme, false);
+        renderMetadata();
+        resetCurvesForFilters();
+    </script>
+</body>
+</html>
